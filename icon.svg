@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0f172a"/>
+  <rect x="44" y="44" width="424" height="424" rx="88" fill="#1e293b" stroke="#38bdf8" stroke-width="10"/>
+  <path d="M136 332V214l72 44v-44l72 44v-78h96v152H136z" fill="#38bdf8"/>
+  <circle cx="328" cy="144" r="24" fill="#34d399"/>
+  <text x="256" y="408" text-anchor="middle" fill="#f8fafc" font-family="-apple-system, sans-serif" font-size="44" font-weight="700">FACTORY</text>
+</svg>

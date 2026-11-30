@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="開発工場">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+  <title>AIアプリ開発工場 v1.0 — iPhone PWA</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="top-row">
+        <h1 class="app-title">AIアプリ開発工場 v1.0</h1>
+        <span class="badge accent">¥0 / ローカル完結</span>
+      </div>
+      <div class="badge-row">
+        <span id="storage-status-badge" class="badge">IndexedDB確認中...</span>
+        <span id="backup-status-badge" class="badge warn">バックアップ: 未実施</span>
+      </div>
+    </header>
+
+    <!-- 1. 案件タブ -->
+    <section id="panel-projects" class="panel active" aria-label="案件管理">
+      <div class="card">
+        <div class="card-title">
+          <span>新規案件を登録</span>
+        </div>
+        <form id="new-project-form">
+          <label class="field-label" for="new-name">アプリ名（必須）</label>
+          <input id="new-name" type="text" placeholder="例：レシート家計簿ミニ" required>
+
+          <label class="field-label" for="new-genre">ジャンル</label>
+          <select id="new-genre">
+            <option value="汎用Webアプリ">汎用Webアプリ</option>
+            <option value="ライフスタイル">ライフスタイル</option>
+            <option value="学習・教育">学習・教育</option>
+            <option value="業務効率化">業務効率化</option>
+            <option value="コンテンツ制作支援">コンテンツ制作支援</option>
+          </select>
+
+          <label class="field-label" for="new-prompt">一言開発指示（必須）</label>
+          <textarea id="new-prompt" placeholder="例：iPhoneから1タップで支出メモを残し、JSONで書き出せる完全無料アプリ" required></textarea>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary btn-full">＋ 案件を登録して開始</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>案件一覧</span>
+          <span id="project-count-label" class="muted">0件</span>
+        </div>
+        <label class="field-label" for="search-input">検索・絞り込み</label>
+        <input id="search-input" type="search" placeholder="アプリ名・指示内容で検索">
+        <label class="field-label" for="stage-filter">工程フィルタ</label>
+        <select id="stage-filter">
+          <option value="all">すべての工程</option>
+        </select>
+        <div id="project-list" style="margin-top: 12px;"></div>
+      </div>
+    </section>
+
+    <!-- 2. 工程・指示タブ -->
+    <section id="panel-workspace" class="panel" aria-label="工程とAI指示">
+      <div id="workspace-empty" class="card" style="display:none;">
+        <p class="muted">「案件」タブから案件を選択するか、新しく登録してください。</p>
+      </div>
+      <div id="workspace-body">
+        <div class="card">
+          <div class="card-title">
+            <span id="ws-project-name">案件未選択</span>
+            <span id="ws-revision-badge" class="badge accent">Rev.1</span>
+          </div>
+          <div class="muted" id="ws-project-meta"></div>
+          <div style="margin-top: 10px;">
+            <div class="muted" style="font-weight:600;">現在工程（タップで切替・履歴保存）</div>
+            <div id="ws-stage-grid" class="stage-grid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>ChatGPT / KIMI 連携プロンプト</span>
+          </div>
+          <p class="muted">API課金を発生させないため、下の指示文をコピーして ChatGPT や KIMI に貼り付けて使用します。</p>
+          <textarea id="ws-ai-prompt" readonly style="min-height: 130px;"></textarea>
+          <div class="btn-row">
+            <button id="copy-prompt-btn" type="button" class="btn btn-primary btn-full">指示プロンプトをコピー</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>要件定義・設計・テスト記録</span>
+          </div>
+          <label class="field-label" for="ws-req">要件定義メモ</label>
+          <textarea id="ws-req" placeholder="対象ユーザー、必須機能、無料枠制約など"></textarea>
+
+          <label class="field-label" for="ws-design">画面・データ設計メモ</label>
+          <textarea id="ws-design" placeholder="画面構成、IndexedDB / Supabase 設計、Masonry素材有無"></textarea>
+
+          <label class="field-label" for="ws-test">検証・エラー修正記録</label>
+          <textarea id="ws-test" placeholder="テスト項目、検出エラー、原因と修正結果"></textarea>
+
+          <label class="field-label" for="ws-rev-note">変更メモ（履歴に残ります）</label>
+          <input id="ws-rev-note" type="text" placeholder="例：要件定義と画面構成を更新">
+
+          <div class="btn-row">
+            <button id="save-workspace-btn" type="button" class="btn btn-ok btn-full">保存して新リビジョンを記録</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>作業履歴（リビジョン）</span>
+          </div>
+          <div id="ws-revision-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 人間承認ゲートタブ -->
+    <section id="panel-approvals" class="panel" aria-label="人間承認ゲート">
+      <div class="card">
+        <div class="card-title">
+          <span>公開・デプロイ前 人間承認ゲート</span>
+        </div>
+        <p class="muted">対象案件：<strong id="ap-project-name" style="color:var(--text);">未選択</strong></p>
+        <p class="alert-box alert-warn">この画面は案件内容の確認記録を保存するだけです。GitHub反映・外部送信・デプロイ・公開・課金を実行または許可するものではありません。個別操作には対象差分を示した別の明示承認が必要です。</p>
+        <p class="muted">現在の設計スナップショットSHA-256：</p>
+        <div id="ap-snapshot-hash" class="mono" style="margin-bottom: 10px; color: var(--accent);">-</div>
+
+        <label class="check-row">
+          <input id="chk-free" type="checkbox">
+          <span>完全無料（月額・API課金・有料プランへの自動移行なし）を確認しました</span>
+        </label>
+        <label class="check-row">
+          <input id="chk-nondestructive" type="checkbox">
+          <span>既存プロジェクト（Research Hub / 動画工場 / DeepTutor）を変更しないことを確認しました</span>
+        </label>
+        <label class="check-row">
+          <input id="chk-manual" type="checkbox">
+          <span>GitHub反映・Renderデプロイ・外部公開は人間の最終操作でのみ実施します</span>
+        </label>
+
+        <label class="field-label" for="ap-note">承認メモ（必須）</label>
+        <input id="ap-note" type="text" placeholder="例：iPhone実機でバックアップ復元まで確認済み">
+
+        <div id="ap-validation-msg" class="alert-box alert-warn" style="display:none;"></div>
+
+        <div class="btn-row">
+          <button id="approve-btn" type="button" class="btn btn-ok btn-full" disabled>この案件内容の確認記録を保存する</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>承認履歴（変更不可ログ）</span>
+        </div>
+        <div id="ap-history-list"></div>
+      </div>
+    </section>
+
+    <!-- 4. 保存・復元タブ -->
+    <section id="panel-backup" class="panel" aria-label="JSONバックアップと復元">
+      <div class="card">
+        <div class="card-title">
+          <span>端末内データ状況（IndexedDB）</span>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div id="stat-projects" class="stat-num">0</div>
+            <div class="stat-label">登録案件数</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-revisions" class="stat-num">0</div>
+            <div class="stat-label">リビジョン履歴</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-approvals" class="stat-num">0</div>
+            <div class="stat-label">承認記録</div>
+          </div>
+          <div class="stat-box">
+            <div id="stat-logs" class="stat-num">0</div>
+            <div class="stat-label">監査ログ</div>
+          </div>
+        </div>
+        <p class="muted" style="margin-top: 10px;">
+          ホーム画面に追加したPWAは通常のSafari 7日ルールの対象外ですが、端末容量不足によるデータ消去に備え、作業後にJSONバックアップを保存してください。
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>JSON バックアップ（エクスポート）</span>
+        </div>
+        <p class="muted">全データと SHA-256 チェックサムを1つのJSONファイルに書き出します（iPhoneの「ファイル」アプリに保存できます）。</p>
+        <div class="btn-row">
+          <button id="export-json-btn" type="button" class="btn btn-primary btn-full">JSONバックアップを保存する</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>JSON 復元（インポート＋整合性検証）</span>
+        </div>
+        <p class="muted">読み込んだJSONの構文・バージョン・件数・SHA-256を検証し、プレビュー確認後に復元します。破損・改ざんファイルは拒否されます。</p>
+        <input id="import-file-input" type="file" accept=".json,application/json" style="width:100%; margin-top:8px; color:var(--text);">
+        <div id="import-error-box" class="alert-box alert-danger" style="display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>動作・整合性セルフ診断</span>
+        </div>
+        <p class="muted">IndexedDB読み書き・SHA-256計算・破損JSON拒否・承認ゲートを端末上で自動検証します。</p>
+        <div class="btn-row">
+          <button id="run-selftest-btn" type="button" class="btn btn-full">セルフ診断テストを実行</button>
+        </div>
+        <div id="selftest-result" style="margin-top: 8px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>監査ログ（最新15件）</span>
+        </div>
+        <div id="audit-log-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 下部ナビゲーション -->
+  <nav class="bottom-nav" aria-label="メインナビゲーション">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="projects" type="button">
+        <span>📁</span><span>案件</span>
+      </button>
+      <button class="nav-btn" data-tab="workspace" type="button">
+        <span>🛠️</span><span>工程・指示</span>
+      </button>
+      <button class="nav-btn" data-tab="approvals" type="button">
+        <span>🛡️</span><span>承認</span>
+      </button>
+      <button class="nav-btn" data-tab="backup" type="button">
+        <span>💾</span><span>保存・復元</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 復元プレビューモーダル -->
+  <div id="restore-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="restore-modal-title">
+    <div class="modal-card">
+      <h2 id="restore-modal-title" class="card-title">バックアップ復元の確認</h2>
+      <div id="restore-preview-body"></div>
+      <div class="btn-row" style="margin-top: 14px;">
+        <button id="cancel-restore-btn" type="button" class="btn">キャンセル</button>
+        <button id="confirm-restore-btn" type="button" class="btn btn-ok">この内容で復元を実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 削除確認モーダル -->
+  <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card">
+      <h2 id="delete-modal-title" class="card-title">案件削除の確認</h2>
+      <p id="delete-modal-text" class="muted"></p>
+      <div class="btn-row" style="margin-top: 14px;">
+        <button id="cancel-delete-btn" type="button" class="btn">キャンセル</button>
+        <button id="confirm-delete-btn" type="button" class="btn btn-danger">削除する</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./factory-core.js"></script>
+  <script src="./app-render.js"></script>
+  <script src="./app-events.js"></script>
+</body>
+</html>
